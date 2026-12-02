@@ -111,23 +111,23 @@ def on_batch(state, batch):
                 orders.append({"side": "sell", "symbol": symbol, "qty": holding.qty,
                                "max_slippage_bps": MAX_SLIPPAGE_BPS})
 
-    # Planned entries: one $40 slice per asset on its plan bars.
-    for symbol in SYMBOLS:
-        if state.seq not in PLAN_BARS:
-            continue
-        if slices_held[symbol] >= SLICES_PER_ASSET:
-            continue
-        if state.cash < SLICE_Q:
-            continue
-        held_value = 0
-        holding = state.positions.get(symbol)
-        if holding is not None:
-            held_value = state.value(symbol, holding.qty)
-        if held_value + SLICE_Q > 5000 * state.equity // 10000:
-            continue
-        orders.append({"side": "buy", "symbol": symbol,
-                       "notional_quote_units": SLICE_Q,
-                       "max_slippage_bps": MAX_SLIPPAGE_BPS})
+    # Planned entries: one $40 slice per asset on its plan bars. The check is
+    # done once here, not per symbol: both assets share the same plan bars.
+    if state.seq in PLAN_BARS:
+        for symbol in SYMBOLS:
+            if slices_held[symbol] >= SLICES_PER_ASSET:
+                continue
+            if state.cash < SLICE_Q:
+                continue
+            held_value = 0
+            holding = state.positions.get(symbol)
+            if holding is not None:
+                held_value = state.value(symbol, holding.qty)
+            if held_value + SLICE_Q > 5000 * state.equity // 10000:
+                continue
+            orders.append({"side": "buy", "symbol": symbol,
+                           "notional_quote_units": SLICE_Q,
+                           "max_slippage_bps": MAX_SLIPPAGE_BPS})
 
     return orders
 
